@@ -13,6 +13,8 @@ A Chrome / Brave extension (Manifest V3) that sets video playback speed:
 - **Keyboard control on every site** with a `<video>` (speed up/down, reset, skip).
 - **Other sites** use their own default speed.
 
+> 🤖 Built by AI with human supervision — see [How this project was made](#how-this-project-was-made).
+
 ## Install (no Web Store)
 See **[doc/install-unpacked-extension.md](doc/install-unpacked-extension.md)**
 (Chrome and Brave). Short version: `chrome://extensions` → Developer mode →
@@ -88,6 +90,14 @@ YouTube field names were verified on real pages — see
   On youtube-nocookie / m.youtube.com the genre may not be readable → the
   YouTube default speed is used.
 - Videos inside shadow DOM (some custom players) are not found.
+
+## How this project was made
+- **Code:** written by AI (Claude, by Anthropic) under human supervision: a
+  human defined the features, made the design decisions, tested the extension
+  in the browser and reviewed every change before it was published.
+- **Documentation:** this README and the install tutorial
+  ([doc/install-unpacked-extension.md](doc/install-unpacked-extension.md))
+  were written fully by AI.
 
 ## License
 [MIT](LICENSE) — free to use, modify and share. Contributions welcome.
