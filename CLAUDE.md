@@ -55,8 +55,6 @@ plus:
 - Bash sandbox (`sandbox.enabled`, no unsandboxed escape): commands can only
   write inside this folder, and cannot read the home folder except this folder
   (`filesystem.denyRead: ["~"]`, `allowRead: ["."]`). `gh`/`git push` need
-  `~/.config` → the user runs them with `!`.
-- `template/` (git-ignored via `.git/info/exclude`, never commit): copy of all
-  of the above for new projects; see `template/README.md`. Keep it in sync
-  when the rules, hook or settings here change. The e2e test (launches a browser, needs internet)
-  may fail inside it — the user runs it themselves with `! node tests/e2e/e2e.js`.
+  `~/.config` → the user runs them with `!`. The e2e test (launches a browser,
+  needs internet) may fail inside it — the user runs it themselves with
+  `! node tests/e2e/e2e.js`.
