@@ -47,4 +47,16 @@ Auto-loaded from `.claude/rules/`:
 - `safety-rules.md` — what Claude must NOT do (deletes, git, secrets, system).
 - `project-governance-rules.md` — never guess, small verified steps, report faithfully.
 
-Mechanical guard rails: `.claude/settings.json` (`permissions.deny` / `ask`).
+Mechanical guard rails: `.claude/settings.json` (`permissions.deny` / `ask`),
+plus:
+- `PreToolUse` hook `.claude/hooks/outside-project-guard.js`: forces a
+  permission prompt for any tool call touching a path outside this folder or
+  running a system/desktop program (user's rule: ask for every such command).
+- Bash sandbox (`sandbox.enabled`, no unsandboxed escape): commands can only
+  write inside this folder, and cannot read the home folder except this folder
+  (`filesystem.denyRead: ["~"]`, `allowRead: ["."]`). `gh`/`git push` need
+  `~/.config` → the user runs them with `!`.
+- `template/` (git-ignored via `.git/info/exclude`, never commit): copy of all
+  of the above for new projects; see `template/README.md`. Keep it in sync
+  when the rules, hook or settings here change. The e2e test (launches a browser, needs internet)
+  may fail inside it — the user runs it themselves with `! node tests/e2e/e2e.js`.
