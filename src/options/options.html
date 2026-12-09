@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speed by Genre Plus — Settings</title>
+<link rel="stylesheet" href="../ui.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Speed by Genre Plus — Settings</h1>
+  <p class="muted">Changes are saved automatically.</p>
+
+  <h2>Default speeds</h2>
+  <div class="card" id="general"></div>
+
+  <h2>Genres <span class="muted small">(blank speed = use “genre without a speed” default)</span></h2>
+  <div class="card">
+    <table id="genres"></table>
+    <div class="row">
+      <input type="text" id="newGenreName" placeholder="New genre name">
+      <input type="number" id="newGenreSpeed" step="0.05" min="0.1" max="16" placeholder="speed">
+      <button id="addGenre">Add genre</button>
+    </div>
+  </div>
+
+  <h2>Channel rules</h2>
+  <div class="card"><table id="channels"></table></div>
+
+  <h2>Video overrides</h2>
+  <div class="card">
+    <div class="row"><input type="search" id="videoFilter" placeholder="Filter by title / channel / id" style="width:280px"></div>
+    <table id="videos"></table>
+  </div>
+
+  <h2>Keyboard shortcuts</h2>
+  <div class="card">
+    <p class="muted small">Click a key box, then press the new key (Esc = cancel, Backspace = unbind). Keys with Ctrl/Alt/Shift are not used, and keys are ignored while typing in text boxes.</p>
+    <table id="keys"></table>
+  </div>
+
+  <h2>Disabled sites</h2>
+  <div class="card">
+    <p class="muted small">One host per line (e.g. <code>netflix.com</code>). Subdomains are included.</p>
+    <textarea id="blocked" rows="4" cols="40"></textarea>
+  </div>
+
+  <h2>Backup</h2>
+  <div class="card row">
+    <button id="export">Export settings (JSON)</button>
+    <button id="importBtn">Import…</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <button id="reset" class="danger">Reset everything to defaults</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../lib/defaults.js"></script>
+<script src="../lib/keys.js"></script>
+<script src="../lib/storage.js"></script>
+<script src="../ui-dom.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

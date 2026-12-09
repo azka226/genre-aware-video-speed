@@ -1,0 +1,46 @@
+# Video speed by genre — Chrome extension
+
+## Purpose
+Chrome MV3 extension: sets HTML5 video speed. YouTube live → 1.0× (manual keys
+still allowed); YouTube videos → speed from per-video / per-channel / genre
+rules (custom genres, manual genre fixes); other sites → own default speed.
+Keyboard control (S/D/R/G/Z/X/V) on all sites. Full plan: `doc/plan.md`.
+
+## Tech stack
+- Plain JavaScript, no build step, no npm dependencies.
+- Node v24 only for tests (`node --test`). No Python in this project.
+
+## Structure
+```
+manifest.json    extension manifest (MV3)
+src/content/     content scripts (controller, youtube, page bridge)
+src/lib/         pure logic (resolver, storage defaults, keys) — unit tested
+src/popup/       toolbar popup
+src/options/     options page
+src/background.js
+tests/           node --test suites (no internet)
+doc/             plan + research notes
+```
+
+## Commands
+```
+node --test                 # unit tests (no internet). NOTE: `node --test tests/` fails on Node 24
+node tests/e2e/e2e.js       # real browser test: headless Chrome, throwaway profile, needs internet
+```
+Manual test: chrome://extensions → Developer mode → Load unpacked → this folder.
+Branded Chrome ≥137 ignores `--load-extension`; the e2e test uses the DevTools
+`Extensions.loadUnpacked` command over `--remote-debugging-pipe` instead.
+
+## Conventions
+- Verify every change with tests or a real run in Chrome, not only by reading code.
+- YouTube page data (field names, events) must be confirmed on real pages
+  before use — record findings in `doc/youtube-data.md`.
+- Commit only after the suite passes, and only when asked. Not a git repo yet.
+- When corrected by the user, update this file instead of fixing silently.
+
+## Rules
+Auto-loaded from `.claude/rules/`:
+- `safety-rules.md` — what Claude must NOT do (deletes, git, secrets, system).
+- `project-governance-rules.md` — never guess, small verified steps, report faithfully.
+
+Mechanical guard rails: `.claude/settings.json` (`permissions.deny` / `ask`).

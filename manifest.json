@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Speed by Genre Plus",
+  "version": "0.1.0",
+  "description": "Video speed by YouTube genre/channel/video, live streams at 1x, keyboard speed control on every site.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "src/background.js" },
+  "action": {
+    "default_title": "Speed by Genre Plus",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "options_ui": { "page": "src/options/options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "src/lib/defaults.js",
+        "src/lib/resolver.js",
+        "src/lib/keys.js",
+        "src/lib/ytparse.js",
+        "src/lib/storage.js",
+        "src/content/youtube.js",
+        "src/content/controller.js"
+      ]
+    },
+    {
+      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN",
+      "js": ["src/content/page-bridge.js"]
+    }
+  ]
+}

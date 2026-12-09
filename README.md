@@ -1,0 +1,90 @@
+# Speed by Genre Plus
+
+A Chrome / Brave extension (Manifest V3) that sets video playback speed:
+
+- **YouTube live streams** start at **1.0×** (speed keys still work, e.g. to catch up).
+- **YouTube videos** get a speed from **your rules**: the video's genre
+  (YouTube category), a genre you set yourself, or a speed you saved for the
+  video or the channel.
+- **Wrong or missing genre?** Fix it from the toolbar popup, for one video or
+  for a whole channel. Create your own genres (e.g. *Podcast*, *Lecture*).
+- **Keyboard control on every site** with a `<video>`: like Video Speed Controller.
+- **Other sites** use their own default speed.
+
+## Install (no Web Store)
+See **[doc/install-unpacked-extension.md](doc/install-unpacked-extension.md)**
+(Chrome and Brave). Short version: `chrome://extensions` → Developer mode →
+**Load unpacked** → select this folder.
+
+## Keyboard shortcuts (change them in Settings)
+| Key | Action |
+|---|---|
+| `D` | speed + 0.1 |
+| `S` | speed − 0.1 |
+| `R` | reset to 1.0× (press again → back) |
+| `G` | preferred speed, default 1.8× (press again → back) |
+| `Z` / `X` | rewind / advance 10 s |
+| `V` | keep the speed overlay visible / hide it |
+
+Keys are ignored while you type in a text box, and when Ctrl/Alt/Shift is held.
+A key press changes the speed of **this video only**; to keep it, use the popup.
+
+## How the speed is chosen (YouTube)
+First match wins:
+
+1. Live stream → live speed (1.0×)
+2. Speed saved for this video
+3. Genre set for this video → that genre's speed
+4. Speed saved for this channel
+5. Genre set for this channel → that genre's speed
+6. YouTube's category → that genre's speed
+7. Genre has no speed set (or no category) → *"genre without a speed"* default
+8. Video data could not be read / not a video page → *YouTube default*
+
+Outside YouTube: the *other sites* default. The overlay and the popup always
+show the speed **and the reason** (e.g. `1.5× · Genre Education`).
+
+## Popup (toolbar icon)
+Shows the current speed and why, the video's channel, YouTube category and
+the genre used. Buttons: set genre for this video / whole channel, add a new
+genre, save a speed for this video / channel / genre, clear saved rules,
+turn the extension off, disable it on the current site.
+
+## Settings page
+Default speeds, genre table (custom genres), channel rules, video overrides,
+key bindings, disabled sites, **export / import** (JSON backup), reset.
+
+All data is stored locally in the browser (`chrome.storage.local`). The
+extension makes no network requests except to YouTube itself (to read a
+video's genre when the page's player data is not available).
+
+## Development
+Plain JavaScript, no build step, no npm dependencies. Node 24 for tests.
+
+```
+node --test               # unit tests (no internet)
+node tests/e2e/e2e.js     # real-browser test: headless Chrome, throwaway profile, needs internet
+```
+
+```
+manifest.json
+src/lib/        pure logic: defaults, resolver (rule order), keys, YouTube parsing, storage
+src/content/    content scripts: controller (all sites), youtube, page-bridge (YouTube page world)
+src/popup/      toolbar popup
+src/options/    settings page
+tests/          unit tests, fixtures from real YouTube pages, e2e/
+doc/            plan, YouTube data findings, install tutorial
+```
+
+YouTube field names were verified on real pages — see
+[doc/youtube-data.md](doc/youtube-data.md).
+
+## Known limits
+- Ads play at the video's speed (ads are not detected).
+- Not tested yet: YouTube Shorts, youtube-nocookie embeds, m.youtube.com.
+  On youtube-nocookie / m.youtube.com the genre may not be readable → the
+  YouTube default speed is used.
+- Videos inside shadow DOM (some custom players) are not found.
+
+## License
+[MIT](LICENSE) — free to use, modify and share. Contributions welcome.
