@@ -26,6 +26,7 @@ doc/             plan + research notes
 ```
 node --test                 # unit tests (no internet). NOTE: `node --test tests/` fails on Node 24
 node tests/e2e/e2e.js       # real browser test: headless Chrome, throwaway profile, needs internet
+CHROME_PATH=/usr/bin/brave node tests/e2e/e2e.js   # on Linux (default path is Windows Chrome)
 ```
 Manual test: chrome://extensions → Developer mode → Load unpacked → this folder.
 Branded Chrome ≥137 ignores `--load-extension`; the e2e test uses the DevTools
@@ -35,7 +36,10 @@ Branded Chrome ≥137 ignores `--load-extension`; the e2e test uses the DevTools
 - Verify every change with tests or a real run in Chrome, not only by reading code.
 - YouTube page data (field names, events) must be confirmed on real pages
   before use — record findings in `doc/youtube-data.md`.
-- Commit only after the suite passes, and only when asked. Not a git repo yet.
+- Commit only after the suite passes, and only when asked; push only when asked.
+- Git remote: github.com/azka226/genre-aware-video-speed (HTTPS, login via `gh`).
+  The GitHub account hides its email and declines pushes that expose it:
+  commits must use the repo-local noreply `user.email` — check before committing.
 - When corrected by the user, update this file instead of fixing silently.
 
 ## Rules
