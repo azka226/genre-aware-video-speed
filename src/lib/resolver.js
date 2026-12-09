@@ -11,12 +11,12 @@
 
   /**
    * @param {object|null} info  { site: 'youtube'|'other', videoId, channelId,
-   *                              channelName, category, isLive, dataUnavailable }
+   *                              channelName, category, isLive, isShort, dataUnavailable }
    *                            For YouTube, null/undefined fields mean "not known yet".
    * @param {object} settings   normalised settings (defaults.normalizeSettings)
    * @param {object} videoOverrides  { [videoId]: { speed?, genre? } }
    * @returns {{speed:number, reason:string, rule:string, genre:string|null, genreSource:string|null}}
-   *   rule: 'other' | 'youtube-default' | 'live' | 'video-speed' | 'video-genre'
+   *   rule: 'other' | 'youtube-default' | 'live' | 'shorts' | 'video-speed' | 'video-genre'
    *         | 'channel-speed' | 'channel-genre' | 'category' | 'unset-genre'
    */
   function resolveSpeed(info, settings, videoOverrides) {
@@ -39,6 +39,9 @@
     const out = (speed, reason, rule) => ({ speed, reason, rule, genre, genreSource });
 
     if (info.isLive === true) return out(settings.liveSpeed, 'LIVE', 'live');
+
+    // User's choice: the Shorts speed beats every saved rule (only live is above it).
+    if (info.isShort === true && typeof settings.shortsSpeed === 'number') return out(settings.shortsSpeed, 'Shorts', 'shorts');
 
     if (typeof vo.speed === 'number') return out(vo.speed, 'Saved for this video', 'video-speed');
 

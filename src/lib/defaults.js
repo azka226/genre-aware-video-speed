@@ -53,6 +53,8 @@
       // Speed on every site that is not YouTube.
       otherSitesSpeed: 1.0,
       liveSpeed: 1.0,
+      // YouTube Shorts: beats every rule except live. null = Shorts use the normal rules.
+      shortsSpeed: 2.0,
       step: 0.1,
       minSpeed: 0.1,
       maxSpeed: 16,
@@ -102,6 +104,7 @@
     for (const k of ['unsetGenreSpeed', 'youtubeDefaultSpeed', 'otherSitesSpeed', 'liveSpeed', 'preferredSpeed', 'minSpeed', 'maxSpeed']) {
       s[k] = cleanSpeed(raw[k], d[k]);
     }
+    if ('shortsSpeed' in raw) s.shortsSpeed = raw.shortsSpeed === null || raw.shortsSpeed === '' ? null : cleanSpeed(raw.shortsSpeed, d.shortsSpeed);
     if (s.minSpeed > s.maxSpeed) { s.minSpeed = d.minSpeed; s.maxSpeed = d.maxSpeed; }
     s.step = isNum(Number(raw.step)) && Number(raw.step) > 0 ? roundSpeed(clamp(Number(raw.step), 0.01, 4)) : d.step;
     s.seekSeconds = isNum(Number(raw.seekSeconds)) && Number(raw.seekSeconds) > 0 ? clamp(Number(raw.seekSeconds), 1, 600) : d.seekSeconds;

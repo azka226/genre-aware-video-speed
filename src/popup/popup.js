@@ -81,6 +81,7 @@
       h('div', { class: 'row' },
         h('span', { class: 'speed' }, page.speed === null ? '—' : fmt(page.speed)),
         info.isLive ? h('span', { class: 'badge live' }, 'LIVE') : null,
+        info.isShort ? h('span', { class: 'badge' }, 'SHORTS') : null,
         h('span', { class: 'muted' }, reason || (page.hasVideo ? '' : 'No video found in this page')),
       ),
       h('div', { class: 'row' },
@@ -160,6 +161,7 @@
         r.genre ? h('button', { title: `Every video of genre ${r.genre}`, on: { click: () => { const v = val(); if (v !== null) setGenreSpeed(r.genre, v); } } }, `Genre ${r.genre}`) : null,
       ),
       info.isLive ? h('div', { class: 'muted' }, 'Live streams always start at ' + fmt(store.settings.liveSpeed) + '; keys still work.') : null,
+      info.isShort && typeof store.settings.shortsSpeed === 'number' ? h('div', { class: 'muted' }, `Shorts always play at ${fmt(store.settings.shortsSpeed)} — this beats saved rules. Change it in Settings (blank = normal rules).`) : null,
     );
   }
 

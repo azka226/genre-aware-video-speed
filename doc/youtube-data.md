@@ -29,11 +29,17 @@ and parsing `var ytInitialPlayerResponse = {...}` from the HTML.
 - Channel live pages (`/@name/live`) keep that URL in the address bar (no
   `watch?v=`), so the id is not in the URL. Handled by fetching that URL.
 - Category `People & Blogs` seen on a real page (third confirmed name).
+- **Shorts** (`/shorts/`): one `<video>` inside `#shorts-player`, reused for
+  every Short; ArrowDown moves to the next Short and changes the URL to
+  `/shorts/<id>` without a page reload. `#shorts-player.getPlayerResponse()`
+  returns the current Short's `videoId` and `category` (`Entertainment`,
+  `Pets & Animals` seen). A hidden, empty `#movie_player` `<video>` (0×0) also
+  exists on the page. Shorts are recognised by the `/shorts/<id>` URL.
 
 ## Not verified (handled defensively)
 - `yt-navigate-finish` event — listened to, but URL polling is the real trigger.
 - Full list of category names: only `Music`, `News & Politics`,
-  `People & Blogs` were seen.
+  `People & Blogs`, `Entertainment`, `Pets & Animals` were seen.
   The built-in genre list uses YouTube's standard category names; any category
   that does not match is still shown in the popup and can be given a speed.
 - Ad detection — not implemented; ads currently play at the resolved speed.

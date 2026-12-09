@@ -105,3 +105,31 @@ test('overrides for a different video / channel do not apply', () => {
   const s = settings({ channelRules: { UC9: { name: 'Other', speed: 3 } } });
   assert.equal(resolveSpeed(yt(), s, { bbbbbbbbbbb: { speed: 3 } }).speed, 1.5);
 });
+
+test('Shorts: Shorts speed (default 2.0) beats every saved rule', () => {
+  const s = settings({ channelRules: { UC1: { name: 'Chan', speed: 3, genre: 'Podcast' } } });
+  const r = resolveSpeed(yt({ isShort: true, category: 'Music' }), s, { aaaaaaaaaaa: { speed: 1.2, genre: 'Music' } });
+  assert.deepEqual([r.speed, r.rule, r.reason], [2.0, 'shorts', 'Shorts']);
+});
+
+test('Shorts: live still wins over Shorts', () => {
+  assert.equal(resolveSpeed(yt({ isShort: true, isLive: true }), settings(), {}).rule, 'live');
+});
+
+test('Shorts: applies even when the video data could not be read', () => {
+  const r = resolveSpeed({ site: 'youtube', videoId: 'aaaaaaaaaaa', isShort: true, dataUnavailable: true }, settings(), {});
+  assert.deepEqual([r.speed, r.rule], [2.0, 'shorts']);
+});
+
+test('Shorts: shortsSpeed null → normal rules', () => {
+  const r = resolveSpeed(yt({ isShort: true }), settings({ shortsSpeed: null }), {});
+  assert.deepEqual([r.speed, r.rule], [1.5, 'category']);
+});
+
+test('Shorts: custom Shorts speed', () => {
+  assert.equal(resolveSpeed(yt({ isShort: true }), settings({ shortsSpeed: 1.75 }), {}).speed, 1.75);
+});
+
+test('normal video is not affected by Shorts speed', () => {
+  assert.equal(resolveSpeed(yt({ isShort: false }), settings(), {}).rule, 'category');
+});

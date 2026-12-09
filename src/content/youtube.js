@@ -96,10 +96,11 @@
       if (key === current) return;
       current = key;
       if (!key) { onInfo({ site: 'youtube', videoId: null }); return; }
-      onInfo({ site: 'youtube', videoId: key, pending: true });
+      const isShort = VSG.isShortsUrl(href);
+      onInfo({ site: 'youtube', videoId: key, pending: true, isShort });
       const isCurrent = () => current === key;
       const job = id ? getInfo(id, isCurrent) : getChannelLiveInfo(href, key);
-      job.then((info) => { if (info && isCurrent()) onInfo(info); });
+      job.then((info) => { if (info && isCurrent()) onInfo(Object.assign({}, info, { isShort })); });
     };
     check();
     setInterval(check, 500);

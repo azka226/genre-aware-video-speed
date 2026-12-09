@@ -30,7 +30,7 @@ sub-folder).
 2. Turn on **Developer mode** (switch in the top-right corner).
 3. Click **Load unpacked** (top-left).
 4. Select the extension folder (the one with `manifest.json`) → **Select Folder**.
-5. The extension card appears: *Genre-Aware Video Speed 0.1.0*. Make sure its
+5. The extension card appears: *Genre-Aware Video Speed 0.2.0*. Make sure its
    switch is **on**.
 6. **Pin it** to the toolbar: click the puzzle-piece icon 🧩 next to the
    address bar → click the pin 📌 next to *Genre-Aware Video Speed*.

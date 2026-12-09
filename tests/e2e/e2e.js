@@ -218,6 +218,37 @@ const server = http.createServer((req, res) => {
     await sleep(600);
     await clickBtn('Clear'); // now only the channel rule is left
     check('popup: clear channel rule → back to Music 1.5×', !!(await waitFor(ended.sessionId, `document.querySelector('video')?.playbackRate === 1.5`, 5000)), await erate());
+
+    // ---------- 6. YouTube Shorts (default Shorts speed 2.0×, beats saved rules) ----------
+    const sh = await open('https://www.youtube.com/shorts/');
+    await sleep(8000);
+    const arrowDown = async () => {
+      await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 450 }, sh.sessionId);
+      await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }, sh.sessionId);
+      await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }, sh.sessionId);
+    };
+    const shortsRate = (s) => ev(s, `(() => { const v = document.querySelector('#shorts-player video'); return v ? v.playbackRate : null; })()`);
+    const SHORT_ID = `(() => { const p = location.pathname.split('/'); return p[1] === 'shorts' && p[2] && p[2].length === 11 ? p[2] : null; })()`;
+    const shortId = () => ev(sh.sessionId, SHORT_ID);
+    if (!(await shortId())) { await arrowDown(); await waitFor(sh.sessionId, SHORT_ID, 10000); }
+    const id1 = await shortId();
+    // Saved rules for this Short + its genre must NOT win over the Shorts speed.
+    if (id1) await ev(opt.sessionId, `VSG.store.updateVideoOverrides(v => { v[${JSON.stringify(id1)}] = { speed: 1.3 }; }).then(() => true)`);
+    let ss = null;
+    for (let i = 0; i < 30 && id1; i++) { ss = await state('/shorts/' + id1); if (ss && ss.resolved && !ss.info.pending) break; await sleep(500); }
+    await waitFor(sh.sessionId, `document.querySelector('#shorts-player video')?.playbackRate === 2`, 8000);
+    check('Shorts: 2.0× even with a saved 1.3× for this Short', !!id1 && (await shortsRate(sh.sessionId)) === 2 && ss && ss.resolved.rule === 'shorts',
+      { id: id1, rate: await shortsRate(sh.sessionId), reason: ss && ss.reason, isShort: ss && ss.info.isShort, cat: ss && ss.info.category, source: ss && ss.info.source });
+    await c.send('Page.bringToFront', {}, sh.sessionId).catch(() => {});
+    await key(sh.sessionId, 'KeyD');
+    check('Shorts: D still works → 2.1×', (await shortsRate(sh.sessionId)) === 2.1, await shortsRate(sh.sessionId));
+    await arrowDown();
+    const moved = await waitFor(sh.sessionId, `!location.pathname.includes(${JSON.stringify(String(id1))})`, 10000);
+    const id2 = await shortId();
+    await sleep(1500);
+    const okNext = await waitFor(sh.sessionId, `document.querySelector('#shorts-player video')?.playbackRate === 2`, 8000);
+    check('Shorts: next Short (no reload) back to 2.0×', !!moved && !!okNext && id2 !== id1, { id2, rate: await shortsRate(sh.sessionId) });
+    await c.send('Target.closeTarget', { targetId: sh.targetId });
   } catch (e) {
     console.error('ERROR', e.stack, '\nstderr tail:', c.stderr().slice(-1000));
   } finally {

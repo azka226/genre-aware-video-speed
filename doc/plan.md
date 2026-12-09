@@ -1,6 +1,6 @@
 # Plan — Chrome extension: video speed by genre + keyboard control
 
-Status: **All phases (0–7) done** (2026-12-09): 36 unit tests + 26 real-browser checks pass. Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
+Status: **All phases (0–7) done** (2026-12-09): 44 unit tests + 29 real-browser checks pass (Shorts added 2026-12-09). Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
 
 ---
 
@@ -28,6 +28,7 @@ Resolution order — the first match wins:
 | Priority | Rule | Example |
 |---|---|---|
 | 1 | **Live stream** → 1.0× (manual keys still allowed) | any live broadcast |
+| 1b | **YouTube Short** → Shorts speed (default 2.0×; beats all rules below; blank = off) | any `/shorts/` video |
 | 2 | **Speed saved for this video** | this lecture → 1.75× |
 | 3 | **Genre set for this video** → that genre's speed | this video is *Podcast* |
 | 4 | **Speed saved for this channel** | channel "X" → 1.5× |

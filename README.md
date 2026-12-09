@@ -3,6 +3,7 @@
 A Chrome / Brave extension (Manifest V3) that sets video playback speed:
 
 - **YouTube live streams** start at **1.0×** (speed keys still work, e.g. to catch up).
+- **YouTube Shorts** play at **2.0×** by default (changeable; beats saved rules).
 - **YouTube videos** get a speed from **your rules**: the video's genre
   (YouTube category), a genre you set yourself, or a speed you saved for the
   video or the channel.
@@ -33,13 +34,14 @@ A key press changes the speed of **this video only**; to keep it, use the popup.
 First match wins:
 
 1. Live stream → live speed (1.0×)
-2. Speed saved for this video
-3. Genre set for this video → that genre's speed
-4. Speed saved for this channel
-5. Genre set for this channel → that genre's speed
-6. YouTube's category → that genre's speed
-7. Genre has no speed set (or no category) → *"genre without a speed"* default
-8. Video data could not be read / not a video page → *YouTube default*
+2. YouTube Short → Shorts speed (2.0×; blank in Settings = use the rules below)
+3. Speed saved for this video
+4. Genre set for this video → that genre's speed
+5. Speed saved for this channel
+6. Genre set for this channel → that genre's speed
+7. YouTube's category → that genre's speed
+8. Genre has no speed set (or no category) → *"genre without a speed"* default
+9. Video data could not be read / not a video page → *YouTube default*
 
 Outside YouTube: the *other sites* default. The overlay and the popup always
 show the speed **and the reason** (e.g. `1.5× · Genre Education`).
@@ -81,7 +83,7 @@ YouTube field names were verified on real pages — see
 
 ## Known limits
 - Ads play at the video's speed (ads are not detected).
-- Not tested yet: YouTube Shorts, youtube-nocookie embeds, m.youtube.com.
+- Not tested yet: youtube-nocookie embeds, m.youtube.com.
   On youtube-nocookie / m.youtube.com the genre may not be readable → the
   YouTube default speed is used.
 - Videos inside shadow DOM (some custom players) are not found.

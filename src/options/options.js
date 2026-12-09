@@ -59,6 +59,8 @@
       speedRow('youtubeDefaultSpeed', 'YouTube default', 'When the video data could not be read, and on non-video YouTube pages'),
       speedRow('otherSitesSpeed', 'Other sites (outside YouTube)'),
       speedRow('liveSpeed', 'YouTube live streams', 'Start speed for live; keys still work'),
+      [h('label', {}, 'YouTube Shorts', h('div', { class: 'muted small' }, 'Beats every genre/channel/video rule (live excepted); keys still work. Leave blank = Shorts use the normal rules')),
+       h('div', {}, speedInput(s.shortsSpeed, (v) => saveSettings((x) => { x.shortsSpeed = v; }), true))],
       speedRow('preferredSpeed', 'Preferred speed (key G)'),
       numRow('step', 'Speed step for S / D', '0.05', '0.01', '4'),
       speedRow('minSpeed', 'Minimum speed'),

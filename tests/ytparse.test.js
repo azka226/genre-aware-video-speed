@@ -81,3 +81,11 @@ test('missing / broken data returns null', () => {
   assert.equal(Y.infoFromPlayerResponse(null), null);
   assert.equal(Y.infoFromPlayerResponse({ playabilityStatus: {} }), null);
 });
+
+test('isShortsUrl', () => {
+  assert.equal(Y.isShortsUrl('https://www.youtube.com/shorts/abcdefghijk'), true);
+  assert.equal(Y.isShortsUrl('https://m.youtube.com/shorts/abcdefghijk?feature=share'), true);
+  assert.equal(Y.isShortsUrl('https://www.youtube.com/shorts/'), false);
+  assert.equal(Y.isShortsUrl('https://www.youtube.com/watch?v=abcdefghijk'), false);
+  assert.equal(Y.isShortsUrl('https://example.com/shorts/abcdefghijk'), false);
+});

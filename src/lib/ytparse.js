@@ -35,6 +35,13 @@
     return /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)\/live\/?$/.test(u.pathname);
   }
 
+  /** youtube.com/shorts/<id> */
+  function isShortsUrl(href) {
+    let u;
+    try { u = new URL(href); } catch (e) { return false; }
+    return /(^|\.)youtube\.com$/i.test(u.hostname) && /^\/shorts\/[A-Za-z0-9_-]{11}(\/|$)/.test(u.pathname);
+  }
+
   function isYouTubeHost(hostname) {
     return /(^|\.)youtube(-nocookie)?\.com$/i.test(hostname || '');
   }
@@ -94,7 +101,7 @@
     };
   }
 
-  const api = { videoIdFromUrl, isChannelLiveUrl, isYouTubeHost, extractJsonAfter, playerResponseFromHtml, infoFromPlayerResponse };
+  const api = { videoIdFromUrl, isChannelLiveUrl, isShortsUrl, isYouTubeHost, extractJsonAfter, playerResponseFromHtml, infoFromPlayerResponse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VSG = Object.assign(root.VSG || {}, api);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -77,3 +77,12 @@ test('toggleSpeed: go to target, then back', () => {
   assert.deepEqual(K.toggleSpeed(1.0, 1.0, 1.5), { speed: 1.5, remember: null });
   assert.deepEqual(K.toggleSpeed(1.0, 1.0, null), { speed: 1.0, remember: 1.0 });
 });
+
+test('shortsSpeed: default 2.0, kept for old saved settings, null allowed, invalid → default', () => {
+  assert.equal(D.defaultSettings().shortsSpeed, 2.0);
+  assert.equal(D.normalizeSettings({ enabled: true }).shortsSpeed, 2.0); // settings saved before Shorts support
+  assert.equal(D.normalizeSettings({ shortsSpeed: null }).shortsSpeed, null);
+  assert.equal(D.normalizeSettings({ shortsSpeed: '' }).shortsSpeed, null);
+  assert.equal(D.normalizeSettings({ shortsSpeed: 'abc' }).shortsSpeed, 2.0);
+  assert.equal(D.normalizeSettings({ shortsSpeed: 1.5 }).shortsSpeed, 1.5);
+});
