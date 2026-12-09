@@ -36,7 +36,25 @@ and parsing `var ytInitialPlayerResponse = {...}` from the HTML.
   `Pets & Animals` seen). A hidden, empty `#movie_player` `<video>` (0×0) also
   exists on the page. Shorts are recognised by the `/shorts/<id>` URL.
 
+- **Miniplayer** (click the YouTube logo while a video plays): the address
+  becomes `/`, the SAME `<video>` inside `#movie_player` keeps playing (now
+  inside `<ytd-miniplayer>`), and `<ytd-app>` gets the attribute
+  `miniplayer-is-active`. `#movie_player.getPlayerResponse()` still reports
+  the playing video. When the next video starts in the miniplayer, the same
+  element fires `ended` → `emptied` → `loadstart`, the address stays `/`, and
+  `getPlayerResponse()` reports the new video id.
+- The address changes to `/` a moment BEFORE `miniplayer-is-active` is set, so
+  a still-playing `#movie_player` video is also treated as "miniplayer".
+- The `i` key also opens the miniplayer (verified in the e2e test).
+- Closing the miniplayer (button aria-label "Close") removes the attribute;
+  the page then counts as a normal non-video page (verified in the e2e test).
+- YouTube's top bar is sometimes still a loading "shell" 10 s after page load,
+  and the logo markup varies between loads — tests must wait for it.
+
 ## Not verified (handled defensively)
+- Home-page hover previews (none appeared in headless Chrome). On YouTube the
+  extension only changes speed on videos inside `#movie_player` /
+  `#shorts-player`, so previews are left alone either way.
 - `yt-navigate-finish` event — listened to, but URL polling is the real trigger.
 - Full list of category names: only `Music`, `News & Politics`,
   `People & Blogs`, `Entertainment`, `Pets & Animals` were seen.

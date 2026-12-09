@@ -4,6 +4,7 @@ A Chrome / Brave extension (Manifest V3) that sets video playback speed:
 
 - **YouTube live streams** start at **1.0×** (speed keys still work, e.g. to catch up).
 - **YouTube Shorts** play at **2.0×** by default (changeable; beats saved rules).
+- **Miniplayer** keeps the video's speed when you browse YouTube while it plays.
 - **YouTube videos** get a speed from **your rules**: the video's genre
   (YouTube category), a genre you set yourself, or a speed you saved for the
   video or the channel.

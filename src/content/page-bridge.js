@@ -46,7 +46,10 @@
     for (const c of candidates()) {
       const id = c.pr && c.pr.videoDetails && c.pr.videoDetails.videoId;
       seen.push(c.src + '=' + id);
-      if (id && id === req.videoId) { found = c; break; }
+      // '*' = "whatever the main player holds now" (miniplayer). Only the live
+      // player object is trusted for that, never the stale initial data.
+      const any = req.videoId === '*' && c.src === 'movie_player.getPlayerResponse';
+      if (id && (any || id === req.videoId)) { found = c; break; }
     }
     document.dispatchEvent(new CustomEvent('vsg-response', {
       detail: JSON.stringify({ reqId: req.reqId, source: found ? found.src : null, seen, pr: found ? trim(found.pr) : null }),

@@ -35,9 +35,18 @@
   }
   const active = () => state.loaded && state.settings.enabled && !blocked();
 
+  // On YouTube only the real players are controlled (main player — also when
+  // shrunk to the miniplayer — and the Shorts player), so hover previews on
+  // the home page keep their own speed. Elsewhere: every <video>.
   function videos() {
-    return Array.from(document.querySelectorAll('video'));
+    const all = Array.from(document.querySelectorAll('video'));
+    if (state.info.site === 'youtube') {
+      const players = all.filter((v) => v.closest('#movie_player, #shorts-player'));
+      if (players.length) return players;
+    }
+    return all;
   }
+  const managed = (v) => videos().includes(v);
 
   function targetVideo() {
     const vs = videos();
@@ -94,14 +103,14 @@
 
   // ---------- media events (capture: media events don't bubble) ----------
   function onLoad(e) {
-    if (!(e.target instanceof HTMLMediaElement) || e.target.tagName !== 'VIDEO') return;
+    if (!(e.target instanceof HTMLMediaElement) || e.target.tagName !== 'VIDEO' || !managed(e.target)) return;
     guardUntil.set(e.target, now() + GUARD_MS);
     if (active() && state.desired !== null) setRate(e.target, state.desired);
   }
 
   function onRateChange(e) {
     const v = e.target;
-    if (!(v instanceof HTMLMediaElement) || v.tagName !== 'VIDEO') return;
+    if (!(v instanceof HTMLMediaElement) || v.tagName !== 'VIDEO' || !managed(v)) return;
     if (!active() || state.desired === null || near(v.playbackRate, state.desired)) return;
     if (now() < (guardUntil.get(v) || 0)) {
       setRate(v, state.desired);                  // site reset the speed while loading → undo
@@ -273,6 +282,10 @@
   }
   document.addEventListener('ratechange', onRateChange, true);
   root.addEventListener('keydown', onKeyDown, true);
+  // Settings may finish loading before the page's <video> tags are parsed; a
+  // <video> without a source fires no media events, so apply once the HTML is in.
+  document.addEventListener('DOMContentLoaded', () => applyDesired());
+  root.addEventListener('load', () => applyDesired());
 
   load().then(() => {
     VSG.store.onChange(async () => {

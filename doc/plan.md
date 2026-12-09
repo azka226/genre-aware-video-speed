@@ -1,6 +1,6 @@
 # Plan — Chrome extension: video speed by genre + keyboard control
 
-Status: **All phases (0–7) done** (2026-12-09): 44 unit tests + 29 real-browser checks pass (Shorts added 2026-12-09). Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
+Status: **All phases (0–7) done** (2026-12-09): 44 unit tests + 37 real-browser checks pass (Shorts, Save-button settings, miniplayer added 2026-12-09). Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
 
 ---
 

@@ -291,6 +291,57 @@ const server = http.createServer((req, res) => {
     await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83, modifiers: 2 }, op2.sessionId);
     await sleep(600);
     check('settings: Ctrl+S saves', (await genreSpeed('Autos & Vehicles')) === 1.75, await genreSpeed('Autos & Vehicles'));
+
+    // ---------- 8. Miniplayer: speed is kept after clicking the YouTube logo ----------
+    await c.send('Target.closeTarget', { targetId: ended.targetId }).catch(() => {});
+    const mp = await open('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ');
+    let stm = null;
+    for (let i = 0; i < 40; i++) { stm = await state('dQw4w9WgXcQ'); if (stm && stm.resolved && !stm.info.pending) break; await sleep(500); }
+    await waitFor(mp.sessionId, `document.querySelector('#movie_player video')?.readyState > 0`, 15000);
+    const mrate = () => ev(mp.sessionId, `document.querySelector('#movie_player video')?.playbackRate ?? null`);
+    await ev(mp.sessionId, `(() => { const v = document.querySelector('#movie_player video'); v.currentTime = 30; v.play(); return 1; })()`);
+    await c.send('Page.bringToFront', {}, mp.sessionId).catch(() => {});
+    await ev(mp.sessionId, `document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+    await key(mp.sessionId, 'KeyD');
+    const beforeMini = await mrate();
+    // Enter the miniplayer: click the YouTube logo (wait until the top bar is rendered); fallback: 'i' key.
+    const LOGO = `(() => { const e = [...document.querySelectorAll('a[href="/"], a[href="/"] *')].find(e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.top < 80; }); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
+    const isMini = `document.querySelector('ytd-app')?.hasAttribute('miniplayer-is-active') && location.pathname === '/'`;
+    const lp = await waitFor(mp.sessionId, LOGO, 30000);
+    if (lp) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x: lp.x, y: lp.y, button: 'left', clickCount: 1 }, mp.sessionId);
+    let how = lp ? 'logo' : 'none';
+    if (!(await waitFor(mp.sessionId, isMini, 6000))) {
+      how += '+i-key';
+      await ev(mp.sessionId, `document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+      await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'i', code: 'KeyI', text: 'i', windowsVirtualKeyCode: 73 }, mp.sessionId);
+      await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'i', code: 'KeyI', windowsVirtualKeyCode: 73 }, mp.sessionId);
+    }
+    const inMini = await waitFor(mp.sessionId, isMini, 8000);
+    await sleep(2000); // > 500 ms polling + a few re-checks
+    const inMiniRate = await mrate();
+    const stMini = await state('youtube.com/');
+    check('miniplayer: speed kept (incl. manual D) after leaving the watch page', !!inMini && beforeMini !== 1 && inMiniRate === beforeMini && stMini && stMini.info.videoId === 'dQw4w9WgXcQ',
+      { how, inMini: !!inMini, url: stMini && stMini.url, before: beforeMini, after: inMiniRate, reason: stMini && stMini.reason });
+    if (inMini) {
+      // Next video inside the miniplayer: address stays "/", new video gets its own rule.
+      await ev(mp.sessionId, `(() => { const v = document.querySelector('#movie_player video'); v.currentTime = v.duration - 1.5; v.play(); return 1; })()`);
+      const nextId = await waitFor(mp.sessionId, `(() => { try { const id = document.getElementById('movie_player').getPlayerResponse().videoDetails.videoId; return id !== 'dQw4w9WgXcQ' ? id : null; } catch (e) { return null; } })()`, 15000);
+      let stN = null;
+      for (let i = 0; i < 30 && nextId; i++) { stN = await state('youtube.com/'); if (stN && stN.info.videoId === nextId && stN.resolved && !stN.info.pending) break; await sleep(500); }
+      await sleep(800);
+      const nRate = await mrate();
+      check('miniplayer: next video gets its own rule (not the previous manual speed)', !!nextId && stN && stN.info.videoId === nextId && !stN.manual && nRate === stN.resolved.speed,
+        { nextId, url: await ev(mp.sessionId, 'location.pathname'), rate: nRate, reason: stN && stN.reason, cat: stN && stN.info.category });
+      // Close the miniplayer if a close button can be found (YouTube layouts vary).
+      const closed = await ev(mp.sessionId, `(() => { const b = [...document.querySelectorAll('ytd-miniplayer button, ytd-miniplayer [role=button], #movie_player button')].find(b => b.getBoundingClientRect().width > 0 && /close/i.test((b.getAttribute('aria-label') || '') + (b.getAttribute('title') || ''))); if (!b) return null; b.click(); return b.getAttribute('aria-label') || b.getAttribute('title'); })()`);
+      if (closed) {
+        await waitFor(mp.sessionId, `!document.querySelector('ytd-app')?.hasAttribute('miniplayer-is-active')`, 5000);
+        await sleep(1500);
+        const stC = await state('youtube.com/');
+        check('miniplayer: after closing, home page uses YouTube default', stC && stC.info.videoId === null && stC.resolved && stC.resolved.rule === 'youtube-default', { closed, reason: stC && stC.reason, id: stC && stC.info.videoId });
+      } else console.log('SKIP  miniplayer close: no close button found in this YouTube layout');
+    }
+    await c.send('Target.closeTarget', { targetId: mp.targetId });
   } catch (e) {
     console.error('ERROR', e.stack, '\nstderr tail:', c.stderr().slice(-1000));
   } finally {

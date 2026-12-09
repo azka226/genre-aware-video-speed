@@ -62,6 +62,25 @@
     return { site: 'youtube', videoId, dataUnavailable: true, source: 'none' };
   }
 
+  // Miniplayer: the address is a non-video page (e.g. "/") while the video keeps
+  // playing. Verified: <ytd-app> gets the 'miniplayer-is-active' attribute and
+  // #movie_player.getPlayerResponse() still reports the playing video (also
+  // after the next video starts in the miniplayer). See doc/youtube-data.md.
+  function miniplayerActive() {
+    const app = document.querySelector('ytd-app');
+    return !!(app && app.hasAttribute('miniplayer-is-active'));
+  }
+
+  function mainVideoPlaying() {
+    const v = document.querySelector('#movie_player video');
+    return !!(v && v.currentSrc && !v.paused && !v.ended);
+  }
+
+  async function playerVideoId() {
+    const d = await askBridge('*', 300);
+    return (d && d.pr && d.pr.videoDetails && d.pr.videoDetails.videoId) || null;
+  }
+
   // /@channel/live etc. — no id in the URL. The live player object may still
   // hold a previous video, so use the verified method: fetch this URL, parse it.
   async function getChannelLiveInfo(href, key) {
@@ -89,23 +108,39 @@
    */
   function start(onInfo) {
     let current; // undefined = not checked yet; else video id, 'live:<url>' or null
-    const check = () => {
-      const href = location.href.split('#')[0];
-      const id = VSG.videoIdFromUrl(href);
-      const key = id || (VSG.isChannelLiveUrl(href) ? 'live:' + href : null);
-      if (key === current) return;
-      current = key;
-      if (!key) { onInfo({ site: 'youtube', videoId: null }); return; }
-      const isShort = VSG.isShortsUrl(href);
-      onInfo({ site: 'youtube', videoId: key, pending: true, isShort });
-      const isCurrent = () => current === key;
-      const job = id ? getInfo(id, isCurrent) : getChannelLiveInfo(href, key);
-      job.then((info) => { if (info && isCurrent()) onInfo(Object.assign({}, info, { isShort })); });
+    let busy = false, again = false;
+    const check = async () => {
+      if (busy) { again = true; return; }
+      busy = true;
+      try {
+        const href = location.href.split('#')[0];
+        let id = VSG.videoIdFromUrl(href);
+        // No video in the address, but the miniplayer is playing one: keep
+        // following that video (same id as before → speed is kept as it was).
+        // The address changes a moment BEFORE YouTube sets 'miniplayer-is-active'
+        // (seen in tests), so a main-player video that is still playing counts too.
+        if (!id && !VSG.isChannelLiveUrl(href) && (miniplayerActive() || mainVideoPlaying())) id = await playerVideoId();
+        const key = id || (VSG.isChannelLiveUrl(href) ? 'live:' + href : null);
+        if (key === current) return;
+        current = key;
+        if (!key) { onInfo({ site: 'youtube', videoId: null }); return; }
+        const isShort = VSG.isShortsUrl(href);
+        onInfo({ site: 'youtube', videoId: key, pending: true, isShort });
+        const isCurrent = () => current === key;
+        const job = id ? getInfo(id, isCurrent) : getChannelLiveInfo(href, key);
+        job.then((info) => { if (info && isCurrent()) onInfo(Object.assign({}, info, { isShort })); });
+      } finally {
+        busy = false;
+        if (again) { again = false; check(); }
+      }
     };
     check();
     setInterval(check, 500);
     document.addEventListener('yt-navigate-finish', check); // unverified event, harmless if never fired
     root.addEventListener('popstate', check);
+    // A new video starting (e.g. next video inside the miniplayer, where the
+    // address does not change) → check right away instead of waiting ≤500 ms.
+    document.addEventListener('loadstart', check, true);
     return { refresh: () => { cache.delete(current); const c = current; current = undefined; if (c !== undefined) check(); } };
   }
 
