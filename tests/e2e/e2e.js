@@ -342,6 +342,55 @@ const server = http.createServer((req, res) => {
       } else console.log('SKIP  miniplayer close: no close button found in this YouTube layout');
     }
     await c.send('Target.closeTarget', { targetId: mp.targetId });
+
+    // ---------- 9. "Remember speeds I set manually" ----------
+    const genreSp = (name) => ev(opt.sessionId, `chrome.storage.local.get('settings').then(d => (d.settings.genres.find(g => g.name === ${JSON.stringify(name)}) || {}).speed ?? null)`);
+    const setting = (k) => ev(opt.sessionId, `chrome.storage.local.get('settings').then(d => d.settings[${JSON.stringify(k)}] ?? null)`);
+    check('remember: off by default — earlier D/S presses saved nothing', (await genreSp('Music')) === 1.5 && (await setting('rememberManual')) === false, { music: await genreSp('Music'), remember: await setting('rememberManual') });
+    await ev(opt.sessionId, `VSG.store.updateSettings(s => { s.rememberManual = true; }).then(() => true)`);
+
+    const rm = await open('https://www.youtube.com/watch?v=jfKfPfyJRdk');
+    for (let i = 0; i < 40; i++) { const st = await state('jfKfPfyJRdk'); if (st && st.resolved && !st.info.pending) break; await sleep(500); }
+    await waitFor(rm.sessionId, `document.querySelector('#movie_player video')?.playbackRate === 1.5`, 10000);
+    const rmRate = () => ev(rm.sessionId, `document.querySelector('#movie_player video')?.playbackRate ?? null`);
+    await c.send('Page.bringToFront', {}, rm.sessionId).catch(() => {});
+    await ev(rm.sessionId, `document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+    await key(rm.sessionId, 'KeyD'); await key(rm.sessionId, 'KeyD');
+    check('remember: not saved before 2 s', (await genreSp('Music')) === 1.5, await genreSp('Music'));
+    await sleep(2800);
+    const stR = await state('jfKfPfyJRdk');
+    check('remember: D D on a Music video → genre Music saved as 1.7×', (await genreSp('Music')) === 1.7 && (await rmRate()) === 1.7,
+      { music: await genreSp('Music'), rate: await rmRate(), reason: stR && stR.reason, rule: stR && stR.resolved.rule });
+    await key(rm.sessionId, 'KeyR');
+    await sleep(2800);
+    check('remember: R (temporary) → 1.0× playing, nothing saved, no jump back', (await genreSp('Music')) === 1.7 && (await rmRate()) === 1.0, { music: await genreSp('Music'), rate: await rmRate() });
+    await c.send('Target.closeTarget', { targetId: rm.targetId });
+
+    const lp2 = await open(`http://127.0.0.1:${port}/`);
+    const other0 = await setting('otherSitesSpeed');
+    await waitFor(lp2.sessionId, `document.querySelector('video')?.playbackRate === ${other0}`, 8000);
+    await c.send('Page.bringToFront', {}, lp2.sessionId).catch(() => {});
+    await key(lp2.sessionId, 'KeyD');
+    await sleep(2800);
+    const other1 = await setting('otherSitesSpeed');
+    check('remember: D on another site → other-sites default saved', other1 === Math.round((other0 + 0.1) * 100) / 100, { before: other0, after: other1 });
+    // A speed change made by the page itself (no click/key in the last 2 s) must not be saved.
+    await ev(lp2.sessionId, `document.querySelector('video').playbackRate = 2.4`);
+    await sleep(2800);
+    check('remember: speed change by the site itself is NOT saved', (await setting('otherSitesSpeed')) === other1, { otherSites: await setting('otherSitesSpeed') });
+    await c.send('Target.closeTarget', { targetId: lp2.targetId });
+
+    const lv2 = await open('https://www.youtube.com/@aljazeeraenglish/live');
+    let stL2 = null;
+    for (let i = 0; i < 40; i++) { stL2 = await state('youtube.com/'); if (stL2 && stL2.resolved && !stL2.info.pending) break; await sleep(500); }
+    await waitFor(lv2.sessionId, `document.querySelector('#movie_player video')?.readyState > 0`, 15000);
+    await c.send('Page.bringToFront', {}, lv2.sessionId).catch(() => {});
+    await ev(lv2.sessionId, `document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+    await key(lv2.sessionId, 'KeyD');
+    await sleep(2800);
+    check('remember: live → D works but nothing saved', stL2 && stL2.info.isLive && (await setting('liveSpeed')) === 1 && (await genreSp('News & Politics')) === null,
+      { isLive: stL2 && stL2.info.isLive, live: await setting('liveSpeed'), news: await genreSp('News & Politics') });
+    await c.send('Target.closeTarget', { targetId: lv2.targetId });
   } catch (e) {
     console.error('ERROR', e.stack, '\nstderr tail:', c.stderr().slice(-1000));
   } finally {

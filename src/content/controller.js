@@ -20,8 +20,15 @@
     prevReset: null,
     prevPreferred: null,
     overlayPinned: false,
+    pendingSave: null,  // { resolved, info, speed } waiting to be remembered
+    savedNote: '',      // "Saved to genre Music" shown in overlay/popup for a moment
+    savedNoteUntil: 0,
   };
   const guardUntil = new WeakMap();
+  const SAVE_DELAY_MS = 2000;   // remember a manual speed this long after the last change
+  const USER_INPUT_MS = 2000;   // site speed-menu change counts as the user's if input was this recent
+  let saveTimer = null;
+  let lastUserInput = 0;
   let ytWatcher = null;
 
   // ---------- helpers ----------
@@ -72,6 +79,7 @@
   }
 
   function reasonText() {
+    if (state.savedNote && now() < state.savedNoteUntil) return state.savedNote;
     if (state.manual) return state.info.isLive ? 'LIVE · manual' : 'Manual';
     return state.resolved ? state.resolved.reason : '';
   }
@@ -79,6 +87,8 @@
   // ---------- resolve + apply ----------
   function recompute(opts) {
     opts = opts || {};
+    // Leaving a video with a manual speed still waiting to be remembered → save it now.
+    if (opts.newVideo && state.pendingSave) commitSave();
     const info = state.info;
     if (info.site === 'youtube' && info.pending) {
       // New YouTube video, info still loading: leave the video alone for now.
@@ -118,6 +128,9 @@
       state.desired = VSG.roundSpeed(v.playbackRate); // user used the site's own speed menu
       state.manual = true;
       applyDesired();
+      // Remember it only if the user really did something just now (click /
+      // key), so a speed reset made by the site itself is never saved.
+      if (now() - lastUserInput < USER_INPUT_MS) scheduleSave();
       showOverlay();
     }
   }
@@ -136,12 +149,46 @@
     return false;
   }
 
-  function setManual(speed) {
+  // remember: true for S/D and popup −/+; false for R/G (temporary jumps).
+  function setManual(speed, remember) {
     state.desired = VSG.roundSpeed(VSG.clamp(speed, state.settings.minSpeed, state.settings.maxSpeed));
     state.manual = true;
     for (const v of videos()) guardUntil.delete(v);
     applyDesired();
+    if (remember) scheduleSave();
     showOverlay();
+  }
+
+  // ---------- "Remember speeds I set manually" ----------
+  // Saved SAVE_DELAY_MS after the last change, into the rule that decided the
+  // speed (lib/remember.js). Live is never saved.
+  function scheduleSave() {
+    if (!state.settings.rememberManual || !state.resolved || state.desired === null) return;
+    state.pendingSave = { resolved: state.resolved, info: state.info, speed: state.desired };
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(commitSave, SAVE_DELAY_MS);
+  }
+
+  function cancelSave() { clearTimeout(saveTimer); state.pendingSave = null; }
+
+  async function commitSave() {
+    clearTimeout(saveTimer);
+    const p = state.pendingSave;
+    state.pendingSave = null;
+    if (!p) return;
+    const target = VSG.saveTarget(p.resolved, p.info);
+    if (!target) return;
+    try {
+      const all = await VSG.store.loadAll();
+      const out = VSG.applySave(target, p.speed, all.settings, all.videoOverrides, p.info);
+      if (target.kind === 'video') await VSG.store.saveVideoOverrides(out.videoOverrides);
+      else await VSG.store.saveSettings(out.settings);
+      state.savedNote = `Saved ${VSG.roundSpeed(p.speed)}× to ${target.label}`;
+      state.savedNoteUntil = now() + 2500;
+      if (p.info === state.info) showOverlay();
+    } catch (e) {
+      console.warn('[GenreAwareVideoSpeed] could not remember speed', e);
+    }
   }
 
   function onKeyDown(e) {
@@ -157,15 +204,17 @@
     const s = state.settings;
     const cur = state.desired !== null ? state.desired : VSG.roundSpeed(v.playbackRate);
     switch (action) {
-      case 'faster': setManual(VSG.stepSpeed(cur, +1, s)); break;
-      case 'slower': setManual(VSG.stepSpeed(cur, -1, s)); break;
+      case 'faster': setManual(VSG.stepSpeed(cur, +1, s), true); break;
+      case 'slower': setManual(VSG.stepSpeed(cur, -1, s), true); break;
       case 'reset': {
+        cancelSave(); // R/G are temporary jumps: never remembered
         const t = VSG.toggleSpeed(cur, 1.0, state.prevReset);
         state.prevReset = t.remember;
         setManual(t.speed);
         break;
       }
       case 'preferred': {
+        cancelSave();
         const t = VSG.toggleSpeed(cur, s.preferredSpeed, state.prevPreferred);
         state.prevPreferred = t.remember;
         setManual(t.speed);
@@ -262,7 +311,7 @@
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'getState') { sendResponse(snapshot()); return; }
-    if (msg.type === 'setSpeed' && typeof msg.speed === 'number') { setManual(msg.speed); sendResponse(snapshot()); return; }
+    if (msg.type === 'setSpeed' && typeof msg.speed === 'number') { setManual(msg.speed, true); sendResponse(snapshot()); return; }
     if (msg.type === 'useRule') { recompute({ force: true }); sendResponse(snapshot()); return; }
     if (msg.type === 'refreshInfo') { if (ytWatcher) ytWatcher.refresh(); sendResponse(snapshot()); return; }
   });
@@ -282,6 +331,10 @@
   }
   document.addEventListener('ratechange', onRateChange, true);
   root.addEventListener('keydown', onKeyDown, true);
+  for (const ev of ['pointerdown', 'keydown']) {
+    root.addEventListener(ev, (e) => { if (e.isTrusted) lastUserInput = now(); }, true);
+  }
+  root.addEventListener('pagehide', () => { if (state.pendingSave) commitSave(); });
   // Settings may finish loading before the page's <video> tags are parsed; a
   // <video> without a source fires no media events, so apply once the HTML is in.
   document.addEventListener('DOMContentLoaded', () => applyDesired());

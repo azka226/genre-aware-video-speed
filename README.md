@@ -11,6 +11,7 @@ A Chrome / Brave extension (Manifest V3) that sets video playback speed:
 - **Wrong or missing genre?** Fix it from the toolbar popup, for one video or
   for a whole channel. Create your own genres (e.g. *Podcast*, *Lecture*).
 - **Keyboard control on every site** with a `<video>` (speed up/down, reset, skip).
+- **Optional: remember manual speeds** — adjust with S/D and it is saved into the rule that decided the speed.
 - **Other sites** use their own default speed.
 
 > 🤖 Built by AI with human supervision — see [How this project was made](#how-this-project-was-made).
@@ -31,7 +32,26 @@ See **[doc/install-unpacked-extension.md](doc/install-unpacked-extension.md)**
 | `V` | keep the speed overlay visible / hide it |
 
 Keys are ignored while you type in a text box, and when Ctrl/Alt/Shift is held.
-A key press changes the speed of **this video only**; to keep it, use the popup.
+A key press changes the speed of **this video only** — unless *Remember speeds I
+set manually* is on (below). You can also save speeds from the popup.
+
+### Remember speeds I set manually (off by default)
+Turn it on in Settings or with the **Remember** checkbox in the popup. When you
+change the speed with **S/D**, the popup's **−/+**, or the site's own speed menu,
+the new speed is saved **2 s after you stop**, into the rule that decided the
+speed — the overlay shows e.g. `Saved 1.7× to genre Music`:
+
+| Speed came from | Saved to |
+|---|---|
+| a genre (YouTube category, or a genre you set) | that genre's speed |
+| genre with no speed yet | that genre (the shared default is not changed) |
+| channel speed / video speed | that channel / that video |
+| Shorts | Shorts speed |
+| other sites | other-sites default |
+| live stream | never saved |
+
+**R** and **G** are temporary jumps and are never saved. A speed change the
+site makes by itself (without a click or key press from you) is not saved.
 
 ## How the speed is chosen (YouTube)
 First match wins:

@@ -1,6 +1,6 @@
 # Plan — Chrome extension: video speed by genre + keyboard control
 
-Status: **All phases (0–7) done** (2026-12-09): 44 unit tests + 37 real-browser checks pass (Shorts, Save-button settings, miniplayer added 2026-12-09). Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
+Status: **All phases (0–7) done** (2026-12-09): 60 unit tests + real-browser e2e checks pass (Shorts, Save-button settings, miniplayer, remember-manual-speed added 2026-12-09). Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
 
 ---
 
@@ -188,3 +188,14 @@ Each phase ends with a short report of what was tested and what wasn't.
    unless saved from the popup.
 7. Not answered → assumed: personal use (load unpacked).
 8. Not answered → **no `git init`** until you ask.
+
+## 6. Later decisions (2026-12-09)
+
+- **Shorts:** own speed (default 2.0×), beats every saved rule; only live is above it.
+- **Settings page:** edits are a draft; *Save settings* bar at the bottom (Ctrl+S).
+- **Miniplayer:** keeps the video's speed (and manual speed) while browsing.
+- **Remember manual speeds** (toggle, off by default): S/D, popup −/+ and the
+  site's speed menu are saved 2 s after the last change, into the rule that
+  decided the speed. R/G never saved. Live never saved. Outside YouTube →
+  other-sites default. Site-made speed changes (no user click/key in the last
+  2 s) are not saved.

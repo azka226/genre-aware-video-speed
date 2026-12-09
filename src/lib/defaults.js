@@ -61,6 +61,9 @@
       preferredSpeed: 1.8,
       seekSeconds: 10,
       showOverlayOnChange: true,
+      // Save manual speed changes (S/D, popup −/+, site speed menu) into the rule
+      // that decided the speed, 2 s after the last change. Off by default.
+      rememberManual: false,
       keys: Object.assign({}, DEFAULT_KEYS),
       blockedSites: [],
       // [{ name, speed: number|null, custom: bool }]
@@ -101,6 +104,7 @@
 
     if (typeof raw.enabled === 'boolean') s.enabled = raw.enabled;
     if (typeof raw.showOverlayOnChange === 'boolean') s.showOverlayOnChange = raw.showOverlayOnChange;
+    if (typeof raw.rememberManual === 'boolean') s.rememberManual = raw.rememberManual;
     for (const k of ['unsetGenreSpeed', 'youtubeDefaultSpeed', 'otherSitesSpeed', 'liveSpeed', 'preferredSpeed', 'minSpeed', 'maxSpeed']) {
       s[k] = cleanSpeed(raw[k], d[k]);
     }

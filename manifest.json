@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Genre-Aware Video Speed",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Video speed by YouTube genre/channel/video, live streams at 1x, keyboard speed control on every site.",
   "permissions": ["storage"],
   "background": { "service_worker": "src/background.js" },
@@ -21,6 +21,7 @@
         "src/lib/defaults.js",
         "src/lib/resolver.js",
         "src/lib/keys.js",
+        "src/lib/remember.js",
         "src/lib/ytparse.js",
         "src/lib/storage.js",
         "src/content/youtube.js",

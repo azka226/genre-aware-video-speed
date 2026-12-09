@@ -105,6 +105,8 @@
       speedRow('maxSpeed', 'Maximum speed'),
       numRow('seekSeconds', 'Rewind / advance seconds (Z / X)', '1', '1', '600'),
       boolRow('showOverlayOnChange', 'Show speed overlay when speed changes'),
+      [h('label', {}, 'Remember speeds I set manually', h('div', { class: 'muted small' }, 'S/D keys, popup −/+ and the site’s own speed menu: 2 s after you stop, the speed is saved into the rule that decided it (genre, channel, video, Shorts or other-sites default). R/G and live streams are never saved.')),
+       h('div', {}, h('input', { type: 'checkbox', checked: s.rememberManual, on: { change: (e) => editSettings((x) => { x.rememberManual = e.target.checked; }) } }))],
     ));
   }
 

@@ -87,6 +87,8 @@
       h('div', { class: 'row' },
         h('button', { title: 'Slower', on: { click: () => nudge(-1) } }, '−' + store.settings.step),
         h('button', { title: 'Faster', on: { click: () => nudge(+1) } }, '+' + store.settings.step),
+        h('label', { class: 'muted', title: 'Save S/D (and −/+) changes into the rule that decided the speed, 2 s after you stop. R/G and live are never saved.' },
+          h('input', { type: 'checkbox', checked: store.settings.rememberManual, on: { change: (e) => saveSettings((s) => { s.rememberManual = e.target.checked; }) } }), ' Remember'),
         page.manual ? h('button', { on: { click: async () => { await send({ type: 'useRule' }); refresh(); } } },
           'Back to rule speed' + (page.resolved ? ` (${fmt(page.resolved.speed)})` : '')) : null,
       ),
