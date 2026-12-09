@@ -1,4 +1,4 @@
-# Video speed by genre — Chrome extension
+# Genre-Aware Video Speed — Chrome/Brave extension
 
 ## Purpose
 Chrome MV3 extension: sets HTML5 video speed. YouTube live → 1.0× (manual keys

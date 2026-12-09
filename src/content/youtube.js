@@ -57,7 +57,7 @@
         return info;
       }
     } catch (e) {
-      console.debug('[SpeedByGenre+] fetch fallback failed', e);
+      console.debug('[GenreAwareVideoSpeed] fetch fallback failed', e);
     }
     return { site: 'youtube', videoId, dataUnavailable: true, source: 'none' };
   }
@@ -76,7 +76,7 @@
         return info;
       }
     } catch (e) {
-      console.debug('[SpeedByGenre+] channel live fetch failed', e);
+      console.debug('[GenreAwareVideoSpeed] channel live fetch failed', e);
     }
     return { site: 'youtube', videoId: key, dataUnavailable: true, source: 'none' };
   }

@@ -11,7 +11,7 @@ packaging needed.
 Either use the project folder directly, or clone it:
 
 ```powershell
-git clone https://github.com/azka226/speed-by-genre-plus.git D:\extensions\speed-by-genre-plus
+git clone https://github.com/azka226/genre-aware-video-speed.git D:\extensions\genre-aware-video-speed
 ```
 
 > ⚠️ The browser loads the extension **from this folder every time it
@@ -30,10 +30,10 @@ sub-folder).
 2. Turn on **Developer mode** (switch in the top-right corner).
 3. Click **Load unpacked** (top-left).
 4. Select the extension folder (the one with `manifest.json`) → **Select Folder**.
-5. The extension card appears: *Speed by Genre Plus 0.1.0*. Make sure its
+5. The extension card appears: *Genre-Aware Video Speed 0.1.0*. Make sure its
    switch is **on**.
 6. **Pin it** to the toolbar: click the puzzle-piece icon 🧩 next to the
-   address bar → click the pin 📌 next to *Speed by Genre Plus*.
+   address bar → click the pin 📌 next to *Genre-Aware Video Speed*.
 
 ## 2B. Brave
 

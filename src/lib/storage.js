@@ -48,7 +48,7 @@
   /** Export file content (pretty JSON). */
   async function exportJson() {
     const all = await loadAll();
-    return JSON.stringify({ app: 'speed-by-genre-plus', exportedAt: new Date().toISOString(), ...all }, null, 2);
+    return JSON.stringify({ app: 'genre-aware-video-speed', exportedAt: new Date().toISOString(), ...all }, null, 2);
   }
 
   /** Import from file text; throws on invalid JSON. Returns counts for the UI. */

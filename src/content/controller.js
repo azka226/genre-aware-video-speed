@@ -292,5 +292,5 @@
     } else {
       recompute({ newVideo: true });
     }
-  }).catch((e) => console.warn('[SpeedByGenre+] failed to start', e));
+  }).catch((e) => console.warn('[GenreAwareVideoSpeed] failed to start', e));
 })(globalThis);

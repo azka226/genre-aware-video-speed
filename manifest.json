@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Speed by Genre Plus",
+  "name": "Genre-Aware Video Speed",
   "version": "0.1.0",
   "description": "Video speed by YouTube genre/channel/video, live streams at 1x, keyboard speed control on every site.",
   "permissions": ["storage"],
   "background": { "service_worker": "src/background.js" },
   "action": {
-    "default_title": "Speed by Genre Plus",
+    "default_title": "Genre-Aware Video Speed",
     "default_popup": "src/popup/popup.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },

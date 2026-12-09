@@ -1,6 +1,6 @@
 # Plan — Chrome extension: video speed by genre + keyboard control
 
-Status: **All phases (0–7) done** (2026-12-09): 36 unit tests + 26 real-browser checks pass. Published: https://github.com/azka226/speed-by-genre-plus (MIT). Decisions in §5.
+Status: **All phases (0–7) done** (2026-12-09): 36 unit tests + 26 real-browser checks pass. Published: https://github.com/azka226/genre-aware-video-speed (MIT). Decisions in §5.
 
 ---
 
@@ -14,11 +14,9 @@ A Chrome extension (Manifest V3) that sets the playback speed of HTML5 videos:
    genre (YouTube category), the channel, or a manual override.
 3. **If the genre is wrong or missing, you can fix it by hand** — for this video
    or for the whole channel — and the extension remembers it.
-4. **Keyboard control on any site** (like "Video Speed Controller"):
+4. **Keyboard control on any site**:
    `D` faster, `S` slower, `R` reset, etc. Keys are configurable.
 
-Similar to "SpeedByGenre for YouTube", but with manual overrides and keyboard
-control.
 
 ---
 

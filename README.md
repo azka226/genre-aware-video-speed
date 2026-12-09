@@ -1,4 +1,4 @@
-# Speed by Genre Plus
+# Genre-Aware Video Speed
 
 A Chrome / Brave extension (Manifest V3) that sets video playback speed:
 
@@ -8,7 +8,7 @@ A Chrome / Brave extension (Manifest V3) that sets video playback speed:
   video or the channel.
 - **Wrong or missing genre?** Fix it from the toolbar popup, for one video or
   for a whole channel. Create your own genres (e.g. *Podcast*, *Lecture*).
-- **Keyboard control on every site** with a `<video>`: like Video Speed Controller.
+- **Keyboard control on every site** with a `<video>` (speed up/down, reset, skip).
 - **Other sites** use their own default speed.
 
 ## Install (no Web Store)

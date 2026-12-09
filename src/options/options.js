@@ -185,7 +185,7 @@
   // ---------- backup ----------
   $('export').addEventListener('click', async () => {
     const blob = new Blob([await VSG.store.exportJson()], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `speed-by-genre-plus-${new Date().toISOString().slice(0, 10)}.json` });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `genre-aware-video-speed-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
