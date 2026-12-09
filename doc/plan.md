@@ -1,6 +1,6 @@
 # Plan — Chrome extension: video speed by genre + keyboard control
 
-Status: **Phases 0–6 built and tested** (2026-12-09): 36 unit tests + 20 real-browser checks pass. Phase 7 (polish) open. Decisions in §5.
+Status: **All phases (0–7) done** (2026-12-09): 36 unit tests + 26 real-browser checks pass. Published: https://github.com/azka226/speed-by-genre-plus (MIT). Decisions in §5.
 
 ---
 

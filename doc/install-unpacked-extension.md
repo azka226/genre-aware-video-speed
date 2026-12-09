@@ -11,7 +11,7 @@ packaging needed.
 Either use the project folder directly, or clone it:
 
 ```powershell
-git clone https://github.com/<your-account>/<repo>.git D:\extensions\speed-by-genre-plus
+git clone https://github.com/azka226/speed-by-genre-plus.git D:\extensions\speed-by-genre-plus
 ```
 
 > ⚠️ The browser loads the extension **from this folder every time it
