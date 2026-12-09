@@ -99,6 +99,10 @@
     const r = VSG.resolveSpeed(info, state.settings, state.videoOverrides);
     const changed = !state.resolved || !near(state.resolved.speed, r.speed) || state.resolved.rule !== r.rule || state.resolved.genre !== r.genre;
     state.resolved = r;
+    // A manual speed still waiting to be remembered belongs to the OLD rule
+    // (e.g. the wrong genre the user just fixed in the popup). Saving it now
+    // would write it into that old genre/channel → drop it.
+    if (changed && state.pendingSave) cancelSave();
     if (opts.newVideo || opts.force) { state.manual = false; state.prevReset = state.prevPreferred = null; }
     // Keep the user's manual speed unless the rule for this video really changed
     // (e.g. genre fixed in the popup). keepManual: info arrived after user

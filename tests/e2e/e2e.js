@@ -364,6 +364,15 @@ const server = http.createServer((req, res) => {
     await key(rm.sessionId, 'KeyR');
     await sleep(2800);
     check('remember: R (temporary) → 1.0× playing, nothing saved, no jump back', (await genreSp('Music')) === 1.7 && (await rmRate()) === 1.0, { music: await genreSp('Music'), rate: await rmRate() });
+    // Slow down, then fix the genre before the save fires: the pending speed
+    // belonged to the old (wrong) genre and must not be written into it.
+    await key(rm.sessionId, 'KeyS');
+    await ev(opt.sessionId, `VSG.store.updateVideoOverrides(v => { v['jfKfPfyJRdk'] = { genre: 'Podcast' }; }).then(() => true)`);
+    await sleep(2800);
+    const stF = await state('jfKfPfyJRdk');
+    check('remember: genre fixed while a save is pending → old genre untouched, new genre speed plays', (await genreSp('Music')) === 1.7 && (await rmRate()) === 2,
+      { music: await genreSp('Music'), rate: await rmRate(), reason: stF && stF.reason });
+    await ev(opt.sessionId, `VSG.store.updateVideoOverrides(v => { delete v['jfKfPfyJRdk']; }).then(() => true)`);
     await c.send('Target.closeTarget', { targetId: rm.targetId });
 
     const lp2 = await open(`http://127.0.0.1:${port}/`);
