@@ -249,6 +249,48 @@ const server = http.createServer((req, res) => {
     const okNext = await waitFor(sh.sessionId, `document.querySelector('#shorts-player video')?.playbackRate === 2`, 8000);
     check('Shorts: next Short (no reload) back to 2.0×', !!moved && !!okNext && id2 !== id1, { id2, rate: await shortsRate(sh.sessionId) });
     await c.send('Target.closeTarget', { targetId: sh.targetId });
+
+    // ---------- 7. Settings page: draft + Save button, Tab between genre boxes ----------
+    const op2 = await open(`chrome-extension://${id}/src/options/options.html`);
+    await waitFor(op2.sessionId, `document.querySelectorAll('#genres input[type=number]').length > 3`, 5000);
+    const stored = (expr) => ev(op2.sessionId, `chrome.storage.local.get('settings').then(d => { const s = d.settings; return ${expr}; })`);
+    const genreSpeed = (name) => stored(`(s.genres.find(g => g.name === ${JSON.stringify(name)}) || {}).speed ?? null`);
+    const before = [await genreSpeed('Film & Animation'), await genreSpeed('Autos & Vehicles')];
+    await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[0].focus()`);
+    const typeText = async (t) => { await c.send('Input.insertText', { text: t }, op2.sessionId); };
+    const pressKey = async (key, code, vk) => {
+      await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk }, op2.sessionId);
+      await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }, op2.sessionId);
+    };
+    await typeText('1.5');
+    await pressKey('Tab', 'Tab', 9);
+    const focusIdx = await ev(op2.sessionId, `[...document.querySelectorAll('#genres input[type=number]')].indexOf(document.activeElement)`);
+    check('settings: Tab moves from genre 1 to genre 2 speed box', focusIdx === 1, { focusIdx });
+    await typeText('1.25');
+    await sleep(300);
+    const notYet = [await genreSpeed('Film & Animation'), await genreSpeed('Autos & Vehicles')];
+    check('settings: nothing stored before Save', JSON.stringify(notYet) === JSON.stringify(before) && (await ev(op2.sessionId, `document.getElementById('saveStatus').textContent`)) === 'Unsaved changes',
+      { stored: notYet, bar: await ev(op2.sessionId, `document.getElementById('saveStatus').textContent`) });
+    await ev(op2.sessionId, `document.getElementById('saveBtn').click()`);
+    await sleep(600);
+    const after = [await genreSpeed('Film & Animation'), await genreSpeed('Autos & Vehicles')];
+    check('settings: Save stores both speeds', after[0] === 1.5 && after[1] === 1.25 && (await ev(op2.sessionId, `document.getElementById('saveStatus').textContent`)) === 'All changes saved', after);
+    // Discard: edit, then discard → box restored, storage unchanged.
+    await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[0].focus()`);
+    await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[0].select()`);
+    await typeText('3');
+    await ev(op2.sessionId, `document.getElementById('discardBtn').click()`);
+    await sleep(600);
+    const box = await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[0].value`);
+    check('settings: Discard restores the box, storage unchanged', box === '1.5' && (await genreSpeed('Film & Animation')) === 1.5, { box, stored: await genreSpeed('Film & Animation') });
+    // Ctrl+S saves.
+    await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[1].focus()`);
+    await ev(op2.sessionId, `document.querySelectorAll('#genres input[type=number]')[1].select()`);
+    await typeText('1.75');
+    await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83, modifiers: 2 }, op2.sessionId);
+    await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 's', code: 'KeyS', windowsVirtualKeyCode: 83, modifiers: 2 }, op2.sessionId);
+    await sleep(600);
+    check('settings: Ctrl+S saves', (await genreSpeed('Autos & Vehicles')) === 1.75, await genreSpeed('Autos & Vehicles'));
   } catch (e) {
     console.error('ERROR', e.stack, '\nstderr tail:', c.stderr().slice(-1000));
   } finally {

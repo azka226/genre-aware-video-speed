@@ -1,10 +1,15 @@
 // Options page: every setting, genre table, channel/video lists, key bindings, backup.
+// Edits change a DRAFT only; nothing is stored until "Save settings" (or Ctrl+S).
+// Typing never re-renders the page, so Tab moves between fields normally.
 (function () {
   'use strict';
   const VSG = window.VSG;
   const { h, fmtSpeed: fmt } = VSG;
   const $ = (id) => document.getElementById(id);
-  let store = null;
+  let store = null;      // the draft: { settings, videoOverrides }
+  let dirty = false;
+  let changedElsewhere = false;
+  let saving = false;
 
   function toast(text) {
     const t = $('toast');
@@ -14,26 +19,59 @@
     toast.timer = setTimeout(() => t.classList.remove('show'), 1500);
   }
 
-  async function saveSettings(fn) {
-    store.settings = await VSG.store.updateSettings(fn);
-    toast('Saved');
-    render();
+  // ---------- draft + save bar ----------
+  function updateBar() {
+    const st = $('saveStatus');
+    st.textContent = changedElsewhere && dirty
+      ? 'Unsaved changes — settings were also changed in the popup; Save overwrites those, Discard loads them.'
+      : dirty ? 'Unsaved changes' : 'All changes saved';
+    st.className = dirty ? 'dirty' : 'muted';
+    $('saveBtn').disabled = !dirty;
+    $('discardBtn').disabled = !dirty;
   }
-  async function saveVideos(fn) {
-    store.videoOverrides = await VSG.store.updateVideoOverrides(fn);
-    toast('Saved');
-    render();
+  function markDirty() { dirty = true; updateBar(); }
+
+  // Change the draft. rerender only for structural changes (rows added/removed).
+  function edit(fn, rerender) {
+    fn(store);
+    markDirty();
+    if (rerender) render();
+  }
+  const editSettings = (fn, rerender) => edit((d) => fn(d.settings), rerender);
+  const editVideos = (fn, rerender) => edit((d) => fn(d.videoOverrides), rerender);
+
+  async function saveAll() {
+    const bad = document.querySelector('input.invalid');
+    if (bad) { bad.focus(); toast('Fix the fields marked in red first'); return; }
+    saving = true;
+    try {
+      const settings = await VSG.store.saveSettings(store.settings);
+      const videoOverrides = await VSG.store.saveVideoOverrides(store.videoOverrides);
+      store = { settings, videoOverrides };
+      dirty = false; changedElsewhere = false;
+      render();
+      toast('Settings saved');
+    } finally {
+      setTimeout(() => { saving = false; }, 300);
+    }
+  }
+  async function discard() {
+    dirty = false; changedElsewhere = false;
+    await load();
+    toast('Changes discarded');
   }
 
-  const speedInput = (value, onSave, allowBlank) => h('input', {
+  // Number box for a speed. Updates the draft on every keystroke, no re-render.
+  const speedInput = (value, onEdit, allowBlank) => h('input', {
     type: 'number', step: '0.05', min: '0.1', max: '16', value: value === null || value === undefined ? '' : value,
     placeholder: allowBlank ? 'default' : '',
-    on: { change: (e) => {
+    on: { input: (e) => {
       const raw = e.target.value.trim();
-      if (raw === '' && allowBlank) return onSave(null);
-      const v = VSG.cleanSpeed(raw, null);
-      if (v === null) { toast('Not a valid speed'); return render(); }
-      onSave(v);
+      const v = raw === '' ? null : VSG.cleanSpeed(raw, null);
+      const ok = raw === '' ? allowBlank : v !== null;
+      e.target.classList.toggle('invalid', !ok);
+      e.target.title = ok ? '' : (allowBlank ? 'Enter a speed (0.07–16) or leave blank' : 'Enter a speed (0.07–16)');
+      if (ok) onEdit(v); else markDirty();
     } },
   });
 
@@ -42,15 +80,15 @@
     const s = store.settings;
     const speedRow = (key, label, help) => [
       h('label', {}, label, help ? h('div', { class: 'muted small' }, help) : null),
-      h('div', {}, speedInput(s[key], (v) => saveSettings((x) => { x[key] = v; }))),
+      h('div', {}, speedInput(s[key], (v) => editSettings((x) => { x[key] = v; }))),
     ];
     const numRow = (key, label, step, min, max) => [
       h('label', {}, label),
-      h('div', {}, h('input', { type: 'number', step, min, max, value: s[key], on: { change: (e) => saveSettings((x) => { x[key] = Number(e.target.value); }) } })),
+      h('div', {}, h('input', { type: 'number', step, min, max, value: s[key], on: { input: (e) => editSettings((x) => { x[key] = Number(e.target.value); }) } })),
     ];
     const boolRow = (key, label) => [
       h('label', {}, label),
-      h('div', {}, h('input', { type: 'checkbox', checked: s[key], on: { change: (e) => saveSettings((x) => { x[key] = e.target.checked; }) } })),
+      h('div', {}, h('input', { type: 'checkbox', checked: s[key], on: { change: (e) => editSettings((x) => { x[key] = e.target.checked; }) } })),
     ];
     $('general').textContent = '';
     $('general').append(h('div', { class: 'grid' },
@@ -60,7 +98,7 @@
       speedRow('otherSitesSpeed', 'Other sites (outside YouTube)'),
       speedRow('liveSpeed', 'YouTube live streams', 'Start speed for live; keys still work'),
       [h('label', {}, 'YouTube Shorts', h('div', { class: 'muted small' }, 'Beats every genre/channel/video rule (live excepted); keys still work. Leave blank = Shorts use the normal rules')),
-       h('div', {}, speedInput(s.shortsSpeed, (v) => saveSettings((x) => { x.shortsSpeed = v; }), true))],
+       h('div', {}, speedInput(s.shortsSpeed, (v) => editSettings((x) => { x.shortsSpeed = v; }), true))],
       speedRow('preferredSpeed', 'Preferred speed (key G)'),
       numRow('step', 'Speed step for S / D', '0.05', '0.01', '4'),
       speedRow('minSpeed', 'Minimum speed'),
@@ -78,11 +116,11 @@
     store.settings.genres.forEach((g, i) => {
       t.append(h('tr', {},
         h('td', {}, g.name),
-        h('td', {}, speedInput(g.speed, (v) => saveSettings((s) => { s.genres[i].speed = v; }), true)),
+        h('td', {}, speedInput(g.speed, (v) => editSettings((s) => { s.genres[i].speed = v; }), true)),
         h('td', { class: 'muted' }, g.custom ? 'custom' : 'YouTube'),
-        h('td', {}, g.custom ? h('button', { class: 'danger', on: { click: () => {
-          if (!confirm(`Delete genre "${g.name}"? Videos/channels set to it will use the “genre without a speed” default.`)) return;
-          saveSettings((s) => { s.genres.splice(i, 1); });
+        h('td', {}, g.custom ? h('button', { class: 'danger', title: 'Videos/channels set to this genre will use the “genre without a speed” default', on: { click: () => {
+          editSettings((s) => { s.genres.splice(i, 1); }, true);
+          toast(`“${g.name}” removed — Save to keep, Discard to undo`);
         } } }, 'Delete') : null),
       ));
     });
@@ -94,7 +132,8 @@
     if (store.settings.genres.some((g) => VSG.sameName(g.name, name))) return toast('Genre already exists');
     const sp = $('newGenreSpeed').value === '' ? null : VSG.cleanSpeed($('newGenreSpeed').value, null);
     $('newGenreName').value = ''; $('newGenreSpeed').value = '';
-    saveSettings((s) => { s.genres.push({ name, speed: sp, custom: true }); });
+    editSettings((s) => { s.genres.push({ name, speed: sp, custom: true }); }, true);
+    $('newGenreName').focus();
   });
 
   function genreSelect(value, onSave) {
@@ -113,12 +152,12 @@
     if (!entries.length) { t.append(h('tr', {}, h('td', { class: 'muted' }, 'None yet — add them from the popup on a YouTube video.'))); return; }
     t.append(h('tr', {}, h('th', {}, 'Channel'), h('th', {}, 'Speed'), h('th', {}, 'Genre'), h('th', {}, '')));
     for (const [id, r] of entries) {
-      const set = (field, v) => saveSettings((s) => { if (v === null) delete s.channelRules[id][field]; else s.channelRules[id][field] = v; });
+      const set = (field, v) => editSettings((s) => { if (v === null) delete s.channelRules[id][field]; else s.channelRules[id][field] = v; });
       t.append(h('tr', {},
         h('td', {}, h('a', { href: `https://www.youtube.com/channel/${encodeURIComponent(id)}`, target: '_blank' }, r.name)),
         h('td', {}, speedInput(r.speed, (v) => set('speed', v), true)),
         h('td', {}, genreSelect(r.genre, (v) => set('genre', v))),
-        h('td', {}, h('button', { class: 'danger', on: { click: () => saveSettings((s) => { delete s.channelRules[id]; }) } }, 'Delete')),
+        h('td', {}, h('button', { class: 'danger', on: { click: () => editSettings((s) => { delete s.channelRules[id]; }, true) } }, 'Delete')),
       ));
     }
   }
@@ -133,13 +172,13 @@
     if (!entries.length) { t.append(h('tr', {}, h('td', { class: 'muted' }, q ? 'No match.' : 'None yet — add them from the popup on a YouTube video.'))); return; }
     t.append(h('tr', {}, h('th', {}, 'Video'), h('th', {}, 'Channel'), h('th', {}, 'Speed'), h('th', {}, 'Genre'), h('th', {}, '')));
     for (const [id, o] of entries) {
-      const set = (field, v) => saveVideos((all) => { if (v === null) delete all[id][field]; else all[id][field] = v; });
+      const set = (field, v) => editVideos((all) => { if (v === null) delete all[id][field]; else all[id][field] = v; });
       t.append(h('tr', {},
         h('td', {}, h('a', { href: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`, target: '_blank' }, o.title || id)),
         h('td', {}, o.channelName || ''),
         h('td', {}, speedInput(o.speed, (v) => set('speed', v), true)),
         h('td', {}, genreSelect(o.genre, (v) => set('genre', v))),
-        h('td', {}, h('button', { class: 'danger', on: { click: () => saveVideos((all) => { delete all[id]; }) } }, 'Delete')),
+        h('td', {}, h('button', { class: 'danger', on: { click: () => editVideos((all) => { delete all[id]; }, true) } }, 'Delete')),
       ));
     }
   }
@@ -171,17 +210,17 @@
     if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) { toast('Modifier keys are not supported'); return render(); }
     const code = e.code === 'Backspace' || e.code === 'Delete' ? '' : e.code;
     const clash = code && Object.entries(store.settings.keys).find(([a, c]) => a !== action && c === code);
-    saveSettings((s) => {
+    editSettings((s) => {
       if (clash) s.keys[clash[0]] = ''; // one key → one action
       s.keys[action] = code;
-    });
+    }, true);
     if (clash) toast(`${VSG.codeLabel(code)} was moved from “${VSG.ACTION_LABELS[clash[0]]}”`);
   }, true);
 
   // ---------- blocked sites ----------
-  $('blocked').addEventListener('change', (e) => {
+  $('blocked').addEventListener('input', (e) => {
     const list = e.target.value.split(/\s+/).map((x) => x.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')).filter(Boolean);
-    saveSettings((s) => { s.blockedSites = list; });
+    editSettings((s) => { s.blockedSites = list; });
   });
 
   // ---------- backup ----------
@@ -196,9 +235,10 @@
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    if (!confirm('Import replaces ALL current settings, channel rules and video overrides. Continue?')) return;
+    if (!confirm('Import replaces ALL current settings, channel rules and video overrides' + (dirty ? ' (your unsaved changes are lost)' : '') + '. Continue?')) return;
     try {
       const n = await VSG.store.importJson(await f.text());
+      dirty = false; changedElsewhere = false;
       await load();
       toast(`Imported: ${n.genres} genres, ${n.channels} channels, ${n.videos} videos`);
     } catch (err) {
@@ -208,24 +248,36 @@
   $('reset').addEventListener('click', async () => {
     if (!confirm('Delete ALL settings, genres, channel rules and video overrides? (Export first if you want a backup.)')) return;
     await VSG.store.resetAll();
+    dirty = false; changedElsewhere = false;
     await load();
     toast('Reset to defaults');
   });
 
   // ---------- main ----------
   function render() {
+    updateBar();
     renderGeneral();
     renderGenres();
     renderChannels();
     renderVideos();
     renderKeys();
-    if (document.activeElement !== $('blocked')) $('blocked').value = store.settings.blockedSites.join('\n');
+    $('blocked').value = store.settings.blockedSites.join('\n');
   }
   async function load() {
     store = await VSG.store.loadAll();
     render();
   }
-  // Changes made in the popup while this page is open.
-  VSG.store.onChange(() => { if (!document.activeElement || document.activeElement === document.body) load(); });
+  $('saveBtn').addEventListener('click', saveAll);
+  $('discardBtn').addEventListener('click', discard);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); if (dirty) saveAll(); }
+  });
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Changes made in the popup while this page is open: reload if nothing is
+  // being edited here, otherwise keep the draft and say so in the save bar.
+  VSG.store.onChange(() => {
+    if (saving) return;
+    if (dirty) { changedElsewhere = true; updateBar(); } else load();
+  });
   load();
 })();

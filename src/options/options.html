@@ -9,7 +9,7 @@
 <body>
 <div class="wrap">
   <h1>Genre-Aware Video Speed — Settings</h1>
-  <p class="muted">Changes are saved automatically.</p>
+  <p class="muted">Edit anything, then press <b>Save settings</b> at the bottom (or Ctrl+S). Tab moves between fields.</p>
 
   <h2>Default speeds</h2>
   <div class="card" id="general"></div>
@@ -52,6 +52,12 @@
     <input type="file" id="importFile" accept=".json,application/json" hidden>
     <button id="reset" class="danger">Reset everything to defaults</button>
   </div>
+</div>
+<div class="savebar">
+  <span id="saveStatus" class="muted">All changes saved</span>
+  <span class="spacer"></span>
+  <button id="discardBtn" disabled>Discard changes</button>
+  <button id="saveBtn" class="primary" disabled>Save settings</button>
 </div>
 <div class="toast" id="toast"></div>
 <script src="../lib/defaults.js"></script>

@@ -1,4 +1,4 @@
-body { padding: 0 16px 40px; }
+body { padding: 0 16px 80px; }
 .wrap { max-width: 860px; margin: 0 auto; }
 h1 { font-size: 20px; }
 h2 { font-size: 15px; margin: 22px 0 6px; }
@@ -9,3 +9,10 @@ h2 { font-size: 15px; margin: 22px 0 6px; }
 .keybox.listening { outline: 2px solid var(--accent); }
 td.id { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); }
 textarea { font: inherit; width: 100%; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; align-items: center;
+  padding: 10px 20px; background: Canvas; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,.15); z-index: 10; }
+.savebar .spacer { flex: 1; }
+.savebar button { padding: 6px 16px; }
+.savebar button:disabled { opacity: .5; cursor: default; }
+#saveStatus.dirty { color: #e65100; font-weight: 600; }
+input.invalid { outline: 2px solid var(--live); }
