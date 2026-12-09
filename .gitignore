@@ -16,3 +16,6 @@ __pycache__/
 
 # Generated
 output/
+
+# Personal study notes (not published)
+doc/learn-the-code.md
