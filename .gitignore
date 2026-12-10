@@ -1,5 +1,5 @@
-# Claude Code — personal/local overrides, never commit
-.claude/settings.local.json
+# Claude Code — settings/rules differ per PC, never commit
+.claude/
 CLAUDE.local.md
 
 # Secrets
